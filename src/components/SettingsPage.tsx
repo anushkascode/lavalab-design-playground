@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
@@ -22,7 +22,7 @@ import {
   AlertDialogCancel,
   AlertDialogAction,
 } from '@/components/ui/alert-dialog'
-import { CircleAlert, HelpCircle, X } from 'lucide-react'
+import { CircleAlert, HelpCircle, X, Camera } from 'lucide-react'
 
 export function SettingsPage() {
   const [emailNotifications, setEmailNotifications] = useState(true)
@@ -32,6 +32,23 @@ export function SettingsPage() {
   const [sessionTimeout, setSessionTimeout] = useState(true)
   const [isDirty, setIsDirty] = useState(false)
   const [alertDismissed, setAlertDismissed] = useState(false)
+  const [profileImage, setProfileImage] = useState<string | null>(null)
+  const fileInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    return () => {
+      if (profileImage) URL.revokeObjectURL(profileImage)
+    }
+  }, [profileImage])
+
+  const handleProfileImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0]
+    if (!file || !file.type.startsWith('image/')) return
+    if (profileImage) URL.revokeObjectURL(profileImage)
+    setProfileImage(URL.createObjectURL(file))
+    handleChange()
+    e.target.value = ''
+  }
 
   const handleChange = () => {
     setIsDirty(true)
@@ -44,8 +61,8 @@ export function SettingsPage() {
     <div className="max-w-2xl mx-auto p-6 space-y-6">
       {/* Header */}
       <div className="flex items-center gap-4">
-        <Avatar>
-          <AvatarImage src="" alt="Jane Doe" />
+        <Avatar className="h-12 w-12">
+          <AvatarImage src={profileImage ?? ''} alt="Jane Doe" />
           <AvatarFallback>JD</AvatarFallback>
         </Avatar>
         <div className="flex items-center gap-2">
@@ -89,14 +106,47 @@ export function SettingsPage() {
               <CardTitle>Profile Information</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>Profile picture</Label>
+                <div className="flex items-center gap-4">
+                  <Avatar className="h-20 w-20">
+                    <AvatarImage src={profileImage ?? ''} alt="Profile" />
+                    <AvatarFallback>JD</AvatarFallback>
+                  </Avatar>
+                  <div className="flex flex-col gap-1">
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleProfileImageChange}
+                      aria-label="Upload profile picture"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-fit"
+                    >
+                      <Camera className="h-4 w-4 mr-2" />
+                      Upload photo
+                    </Button>
+                    <span className="text-xs text-muted-foreground">
+                      JPG, PNG or GIF. Max 4MB.
+                    </span>
+                  </div>
+                </div>
+              </div>
+
               <div className="space-y-1">
                 <Label htmlFor="name">Name</Label>
-                <Input id="name" defaultValue="Jane Doe" onChange={handleChange} />
+                <Input className="text-gray-500" id="name" defaultValue="Jane Doe" onChange={handleChange} />
               </div>
 
               <div className="space-y-1">
                 <Label htmlFor="email">Email</Label>
-                <Input id="email" type="email" defaultValue="jane@example.com" onChange={handleChange} />
+                <Input className="text-gray-500" id="email" type="email" defaultValue="jane@example.com" onChange={handleChange} />
               </div>
 
               <div className="space-y-1">
@@ -113,6 +163,7 @@ export function SettingsPage() {
                 </div>
                 <Input
                   id="bio"
+                  className="text-gray-500"
                   defaultValue="Designer and developer based in San Francisco."
                   onChange={handleChange}
                 />
